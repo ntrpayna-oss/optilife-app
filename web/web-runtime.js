@@ -123,6 +123,15 @@
     });
   }
 
+  /* เมื่อมีเวอร์ชันใหม่ขึ้นบน GitHub Pages: service worker ตัวใหม่เข้าควบคุม → โหลดหน้าใหม่ 1 ครั้งให้ได้ไฟล์ใหม่ครบ */
+  if (hasSW && navigator.serviceWorker.controller) {
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloaded) return; reloaded = true;
+      if (!document.querySelector('#ov .sh')) location.reload(); // ไม่รีโหลดระหว่างกำลังกรอกฟอร์ม
+    });
+  }
+
   mergeFired();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) window.olWebSync(); else mergeFired();

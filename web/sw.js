@@ -38,16 +38,18 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
     // network-first: ได้เวอร์ชันใหม่เมื่อออนไลน์ ใช้แคชเมื่อออฟไลน์
-    e.respondWith(fetch(req).then(r => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
       if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); }
       return r;
     }).catch(async () => (await caches.match(req, { ignoreSearch: true })) || caches.match('./index.html')));
     return;
   }
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
+  // ไฟล์ของแอปเอง: ดึงตัวล่าสุดจากเน็ตก่อน (ตรวจกับเซิร์ฟเวอร์ทุกครั้ง) ถ้าออฟไลน์ค่อยใช้แคช
+  // เพื่อให้อัปเดตใหม่บน GitHub Pages แสดงผลทันที ไม่ค้างเวอร์ชันเก่า
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
     if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
     return r;
-  })));
+  }).catch(async () => (await caches.match(req, { ignoreSearch: true })) || Response.error()));
 });
 
 /* ---------- ที่เก็บรายการแจ้งเตือนของ service worker ---------- */
