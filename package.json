@@ -1,0 +1,19 @@
+{
+  "name": "optilife-app",
+  "version": "1.0.1",
+  "private": true,
+  "description": "OptiLife Android app (Capacitor 6). Web files live in www/.",
+  "scripts": {
+    "android:prepare": "npx cap add android && python3 scripts/patch_android.py && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "6.0.1",
+    "@capacitor/android": "6.2.4",
+    "@capacitor/app": "6.0.3",
+    "@capacitor/core": "6.2.4",
+    "@capacitor/local-notifications": "6.1.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.4"
+  }
+}
