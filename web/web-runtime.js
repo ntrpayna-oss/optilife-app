@@ -79,6 +79,50 @@
     });
   }
 
+  /* ปุ่มเต็มหน้าจอ (เฉพาะเว็บ) — ซ่อนแถบที่อยู่ของ Chrome ให้แอปเต็มจอ
+     ซ่อนปุ่มเมื่อเบราว์เซอร์ไม่รองรับ Fullscreen API */
+  var de = document.documentElement;
+  var fsOK = !!(de.requestFullscreen || de.webkitRequestFullscreen) && (document.fullscreenEnabled !== false);
+  var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+  var ICON_IN = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  var ICON_OUT = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  function fsPaint(b) {
+    var on = !!fsEl();
+    b.innerHTML = on ? ICON_OUT : ICON_IN;
+    b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-label', on ? 'ออกจากโหมดเต็มหน้าจอ' : 'เต็มหน้าจอ');
+    b.title = on ? 'ออกจากเต็มหน้าจอ' : 'เต็มหน้าจอ';
+  }
+  function fsToggle() {
+    try {
+      if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      var p = (de.requestFullscreen ? de.requestFullscreen({ navigationUI: 'hide' }) : de.webkitRequestFullscreen());
+      if (p && p.catch) p.catch(function () { if (typeof toast === 'function') toast('เปิดเต็มหน้าจอไม่ได้ในเบราว์เซอร์นี้'); });
+    } catch (e) { if (typeof toast === 'function') toast('เปิดเต็มหน้าจอไม่ได้ในเบราว์เซอร์นี้'); }
+  }
+  function fsMount() {
+    if (!fsOK) return;
+    var top = document.querySelector('.hm .h-top');
+    if (!top || top.querySelector('#olfs')) return;
+    var b = document.createElement('button');
+    b.id = 'olfs'; b.className = 'gb gls'; b.type = 'button';
+    b.addEventListener('click', fsToggle);
+    fsPaint(b);
+    var lt = top.querySelector('[data-a="lite"]');
+    top.insertBefore(b, lt || null);
+  }
+  if (fsOK) {
+    var st = document.createElement('style');
+    st.textContent = '#olfs{flex:none}#olfs[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}@media(max-width:400px){.hm .h-top{gap:6px}.hm .h-top h1{font-size:25px}.hm .h-top .gb{width:38px;height:38px}.hm .h-top .gb .i{width:19px;height:19px}.hm .h-top .lt{padding-left:11px;padding-right:11px}}';
+    document.head.appendChild(st);
+    var mo = new MutationObserver(fsMount);
+    var watch = function () { var app = document.getElementById('app') || document.body; mo.observe(app, { childList: true, subtree: true }); fsMount(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+      document.addEventListener(ev, function () { var b = document.getElementById('olfs'); if (b) fsPaint(b); });
+    });
+  }
+
   mergeFired();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) window.olWebSync(); else mergeFired();
