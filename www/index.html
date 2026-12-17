@@ -430,7 +430,7 @@ nav .fab:active svg{transform:rotate(90deg)}
 .star{width:clamp(124px,38vw,148px);height:clamp(124px,38vw,148px)}
 
 /* connected day panels */
-.vp{overflow:hidden;margin:-6px;padding:6px;height:calc(100% + 12px);touch-action:pan-y}
+.vp{overflow:hidden;margin:-6px;padding:6px;height:calc(100% + 12px);touch-action:pan-y}.vp *{touch-action:pan-y}
 .trk{display:flex;gap:12px;height:100%;transform:translateX(calc(var(--i,0) * (-100% - 12px)));transition:transform .5s cubic-bezier(.25,.9,.3,1)}
 .pn{flex:0 0 100%;min-width:0;height:100%}
 .mx.mxin .q{animation:none}
@@ -887,9 +887,9 @@ function allAnim(a,open){if(document.documentElement.classList.contains('lite'))
   allAnim.x=[fo,ba];setTimeout(()=>{if(allAnim.k!==tk)return;a.classList.remove('open');fo.cancel()},140)}}
 (()=>{let d=null,sw=false;
 document.addEventListener('pointerdown',e=>{const v=e.target.closest('.vp');if(!v||(e.pointerType==='mouse'&&e.button))return;d={x:e.clientX,y:e.clientY,t:v.querySelector('.trk'),w:v.clientWidth,m:false,i:mxIdx()}});
-document.addEventListener('pointermove',e=>{if(!d||d.i>6)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.m){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2){if(Math.abs(dy)>12)d=null;return}d.m=true;d.t.style.transition='none'}
+document.addEventListener('pointermove',e=>{if(!d||d.i>6)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.lx=e.clientX;if(!d.m){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2){if(Math.abs(dy)>12)d=null;return}d.m=true;d.t.style.transition='none'}
  const o=(d.i===0&&dx>0)||(d.i===6&&dx<0)?dx*.3:dx;d.t.style.transform=`translateX(calc(${d.i} * (-100% - 12px) + ${o}px))`});
-const end=e=>{if(!d)return;const {t,w,m,i,x}=d,dx=e.clientX-x;d=null;if(!m)return;sw=true;setTimeout(()=>sw=false,60);t.style.transition='';t.style.transform='';const n=Math.max(0,Math.min(6,i+(dx<-w*.18?1:dx>w*.18?-1:0)));if(n!==i){TD=winDays()[n].s;wkUpd()}};
+const end=e=>{if(!d)return;const {t,w,m,i,x}=d,dx=(e.type==='pointercancel'||(!e.clientX&&!e.clientY)?(d.lx==null?x:d.lx):e.clientX)-x;/* pointercancel บน Android WebView ส่ง clientX=0 มา จึงใช้ตำแหน่งนิ้วล่าสุดแทน */d=null;if(!m)return;sw=true;setTimeout(()=>sw=false,60);t.style.transition='';t.style.transform='';const n=Math.max(0,Math.min(6,i+(dx<-w*.18?1:dx>w*.18?-1:0)));if(n!==i){TD=winDays()[n].s;wkUpd()}};
 document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
 document.addEventListener('click',e=>{if(sw){e.stopPropagation();e.preventDefault();sw=false}},true)})();
 window.addEventListener('resize',()=>wkSync(true));
