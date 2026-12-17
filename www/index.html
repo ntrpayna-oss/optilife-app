@@ -873,6 +873,10 @@ const panelHTML=(items,all)=>`<div class="pn"><div class="q">${[1,2,3,4].map(n=>
   return `<div class="qc" style="--c:${Q[n][1]}"><h3><span>${QS[n]}</span><button data-a="addq" data-q="${n}">+</button></h3>${its.map(t=>`<div class="qi ${t.done?'dn':''}"><button class="qd" data-a="tg" data-id="${t.id}">${t.done?'✓':''}</button><span data-a="edit" data-id="${t.id}" style="flex:1">${esc(t.title)}${all&&t.date?`<small class="qdt">${t.date.slice(8)}/${t.date.slice(5,7)}</small>`:''}</span></div>`).join('')}</div>`}).join('')}</div></div>`;
 const trkIdx=()=>Math.max(0,winDays().map(d=>d.s).indexOf(TD||today()));
 const mxInner=()=>{const on=TALL;return `<div class="vp"><div class="trk" style="--i:${trkIdx()}">${winDays().map(d=>panelHTML(S.tasks.filter(x=>x.date===d.s),0)).join('')}</div></div><div class="allp${on?' open':''}">${panelHTML(S.tasks,1)}</div><div class="bclip"><div class="burst"></div></div>`+`<div class="stw"><button class="star ${on?'on':''}" data-a="all" aria-label="ทั้งหมด"><span class="sb"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><b>ทั้งหมด</b></span></button></div>`};
+/* ดาว 'ทั้งหมด' หมุนตามการปัด/เปลี่ยนวัน (ดาว 4 แฉก หมุน 90° แล้วดูเหมือนเดิม จึงรีเซ็ตเป็น 0 ได้แนบเนียน) */
+const starEl=()=>document.querySelector('#mx .star');
+const starMotion=()=>!S.p.lite&&!document.documentElement.classList.contains('lite')&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+function starSpin(to){const s=starEl();if(!s)return;const from=parseFloat(s.style.rotate)||0;s.style.rotate='';if(!starMotion()||!s.animate||(from===0&&to===0))return;s.getAnimations().forEach(a=>a.cancel());s.animate([{rotate:from+'deg'},{rotate:to+'deg'}],{duration:to?520:320,easing:'cubic-bezier(.3,1.3,.5,1)'})}
 function wkSync(first){const w=document.querySelector('.wk.tk');if(!w)return;const p=w.querySelector('.wpill'),on=w.querySelector('button.on');if(!on){p.style.opacity=0;return}if(first)p.style.transition='none';p.style.width=on.offsetWidth+'px';p.style.height=on.offsetHeight+'px';p.style.transform=`translateX(${on.offsetLeft}px)`;p.style.opacity=1;if(first){void p.offsetWidth;p.style.transition=''}}
 function wkUpd(){const w=document.querySelector('.wk.tk'),m=$('#mx');if(!w||!m)return render();const sel=TD||today(),i=mxIdx();w.querySelectorAll('button').forEach(x=>x.classList.toggle('on',i<7&&x.dataset.k===sel));wkSync();m.querySelector('.trk').style.setProperty('--i',trkIdx());const a=m.querySelector('.allp');if(a.classList.contains('open')!==TALL)allAnim(a,TALL);m.querySelector('.star').classList.toggle('on',TALL)}
 function allAnim(a,open){if(document.documentElement.classList.contains('lite')){(allAnim.x||[]).forEach(x=>x.cancel());a.classList.toggle('open',open);return}const m=a.parentNode,bu=m.querySelector('.burst'),st=m.querySelector('.star'),sw=st?st.offsetWidth:148;
@@ -886,10 +890,10 @@ function allAnim(a,open){if(document.documentElement.classList.contains('lite'))
   const ba=bu.animate([{transform:big,opacity:0},{transform:big,opacity:1,offset:.22,easing:'cubic-bezier(.55,0,.25,1)'},{transform:sm,opacity:1,offset:.92},{transform:sm,opacity:0}],{duration:560});
   allAnim.x=[fo,ba];setTimeout(()=>{if(allAnim.k!==tk)return;a.classList.remove('open');fo.cancel()},140)}}
 (()=>{let d=null,sw=false;
-document.addEventListener('pointerdown',e=>{const v=e.target.closest('.vp');if(!v||(e.pointerType==='mouse'&&e.button))return;d={x:e.clientX,y:e.clientY,t:v.querySelector('.trk'),w:v.clientWidth,m:false,i:mxIdx()}});
+document.addEventListener('pointerdown',e=>{const v=e.target.closest('.vp');if(!v||(e.pointerType==='mouse'&&e.button))return;d={x:e.clientX,y:e.clientY,t:v.querySelector('.trk'),w:v.clientWidth,m:false,i:mxIdx(),s:starEl()}});
 document.addEventListener('pointermove',e=>{if(!d||d.i>6)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.lx=e.clientX;if(!d.m){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2){if(Math.abs(dy)>12)d=null;return}d.m=true;d.t.style.transition='none'}
- const o=(d.i===0&&dx>0)||(d.i===6&&dx<0)?dx*.3:dx;d.t.style.transform=`translateX(calc(${d.i} * (-100% - 12px) + ${o}px))`});
-const end=e=>{if(!d)return;const {t,w,m,i,x}=d,dx=(e.type==='pointercancel'||(!e.clientX&&!e.clientY)?(d.lx==null?x:d.lx):e.clientX)-x;/* pointercancel บน Android WebView ส่ง clientX=0 มา จึงใช้ตำแหน่งนิ้วล่าสุดแทน */d=null;if(!m)return;sw=true;setTimeout(()=>sw=false,60);t.style.transition='';t.style.transform='';const n=Math.max(0,Math.min(6,i+(dx<-w*.18?1:dx>w*.18?-1:0)));if(n!==i){TD=winDays()[n].s;wkUpd()}};
+ const o=(d.i===0&&dx>0)||(d.i===6&&dx<0)?dx*.3:dx;d.t.style.transform=`translateX(calc(${d.i} * (-100% - 12px) + ${o}px))`;if(d.s&&starMotion()){d.s.getAnimations().forEach(a=>a.cancel());d.s.style.rotate=(o/d.w*90).toFixed(1)+'deg'}});
+const end=e=>{if(!d)return;const {t,w,m,i,x}=d,dx=(e.type==='pointercancel'||(!e.clientX&&!e.clientY)?(d.lx==null?x:d.lx):e.clientX)-x;/* pointercancel บน Android WebView ส่ง clientX=0 มา จึงใช้ตำแหน่งนิ้วล่าสุดแทน */d=null;if(!m)return;sw=true;setTimeout(()=>sw=false,60);t.style.transition='';t.style.transform='';const n=Math.max(0,Math.min(6,i+(dx<-w*.18?1:dx>w*.18?-1:0)));starSpin(n>i?-90:n<i?90:0);if(n!==i){TD=winDays()[n].s;wkUpd()}};
 document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
 document.addEventListener('click',e=>{if(sw){e.stopPropagation();e.preventDefault();sw=false}},true)})();
 window.addEventListener('resize',()=>wkSync(true));
@@ -1192,7 +1196,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   case'addt':sheet('task');break;
  case'tv':TV=TV==='task'?'class':'task';if(TV==='class')guard();render();break;
  case'sd':SD=+b.dataset.k;render();break;
- case'td':{const ks=winDays().map(d=>d.s),o=ks.indexOf(TALL?today():(TD||today())),n=ks.indexOf(b.dataset.k);TD=b.dataset.k;TALL=false;wkUpd();break}
+ case'td':{const ks=winDays().map(d=>d.s),o=ks.indexOf(TALL?today():(TD||today())),n=ks.indexOf(b.dataset.k);if(!TALL&&n!==o)starSpin(n>o?-90:90);TD=b.dataset.k;TALL=false;wkUpd();break}
  case'all':TALL=!TALL;wkUpd();break;
  case'addq':sheet('task',null,+b.dataset.q);break;
  case'sk':sheet(b.dataset.k,null,SQ,true);break;
@@ -1258,6 +1262,9 @@ function NT(){const d=NTD(),n=S.p.nt&&typeof S.p.nt==='object'?S.p.nt:{},o=Objec
 /* Prefer the explicitly imported ESM plugin. The legacy Plugins registry is a fallback only. */
 const ntNative=()=>{try{const C=window.Capacitor; if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return window.OptiLifeLocalNotifications||C.Plugins&&C.Plugins.LocalNotifications||null}catch(e){return null}};
 const ntOK=()=>!!ntNative()||'Notification' in window;
+/* ช่องแจ้งเตือนความสำคัญสูง: เด้งบนจอ มีเสียงและสั่น (ช่อง 'default' ของปลั๊กอินเป็นระดับปกติ จึงไม่เด้ง) */
+const NT_CH='optilife_alerts';
+async function ntChannel(N){if(ntChannel.ok)return NT_CH;try{if(N&&N.createChannel){await N.createChannel({id:NT_CH,name:'แจ้งเตือน OptiLife',description:'เตือนงาน เวลาเรียน และภารกิจ',importance:5,visibility:1,vibration:true,lights:true,lightColor:'#E11D48'});ntChannel.ok=1;return NT_CH}}catch(e){console.error('[OptiLife] createChannel failed',e)}return undefined}
 const ntPerm=()=>ntNative()?(S.p.ntNP||'default'):('Notification' in window?Notification.permission:'unsupported');
 async function ntRefreshPermission(){const N=ntNative();if(!N)return ntPerm();try{const r=await N.checkPermissions();S.p.ntNP=r&&r.display||'denied';if(typeof N.checkExactNotificationSetting==='function'){const x=await N.checkExactNotificationSetting();S.p.ntExact=x&&x.exact_alarm||'unsupported'}await DB.set('state',S);return S.p.ntNP}catch(e){console.error('[OptiLife] permission check failed',e);return 'unsupported'}}
 const ntLead=m=>m>=1440?`อีก ${m/1440} วัน`:m>=60?`อีก ${m/60} ชั่วโมง`:`อีก ${m} นาที`;
@@ -1268,12 +1275,13 @@ async function ntRequest(){const N=ntNative();
  try{const r=await Notification.requestPermission();return r}catch(e){console.error(e);return 'denied'}}
 async function ntScheduleTest(title,body,delaySeconds,tag){
  const N=ntNative();
- if(N){const id=2147483001;try{const p=await N.getPending();const old=(p.notifications||[]).filter(x=>x.id===id).map(x=>({id:x.id}));if(old.length)await N.cancel({notifications:old});await N.schedule({notifications:[{id,title,body,schedule:{at:new Date(Date.now()+Math.max(2,delaySeconds)*1000),allowWhileIdle:true}}]});return 'scheduled'}catch(e){console.error('[OptiLife] test schedule failed',e);toast('ตั้งแจ้งเตือนไม่สำเร็จ: '+(e.message||e));return 'error'}}
+ if(N){const id=2147483001;try{const p=await N.getPending();const old=(p.notifications||[]).filter(x=>x.id===id).map(x=>({id:x.id}));if(old.length)await N.cancel({notifications:old});const ch=await ntChannel(N),it={id,title,body,channelId:ch,autoCancel:true};if(delaySeconds>0)it.schedule={at:new Date(Date.now()+delaySeconds*1000),allowWhileIdle:true};/* ไม่มี schedule = ปลั๊กอินแสดงแจ้งเตือนทันที */
+  await N.schedule({notifications:[it]});return 'scheduled'}catch(e){console.error('[OptiLife] test schedule failed',e);toast('ตั้งแจ้งเตือนไม่สำเร็จ: '+(e.message||e));return 'error'}}
  if(delaySeconds>0){setTimeout(()=>ntShow(title,body,tag),delaySeconds*1000);return 'timer'}
  return ntShow(title,body,tag)}
 async function ntShow(title,body,tag){
  const N=ntNative();
- if(N){const r=await ntScheduleTest(title,body,1,tag);return r==='scheduled'?'scheduled':'error'}
+ if(N){const r=await ntScheduleTest(title,body,0,tag);return r==='scheduled'?'scheduled':'error'}
  if('Notification' in window&&Notification.permission==='granted'){
   try{if(navigator.serviceWorker&&location.protocol!=='file:'){const r=await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png',lang:'th',renotify:true,data:{url:location.href}});return 'sys'}}}catch(e){}
   try{new Notification(title,{body,tag,icon:'icon-192.png',lang:'th'});return 'sys'}catch(e){}}
@@ -1304,7 +1312,7 @@ function ntSync(){clearTimeout(ntSync.t);ntSync.t=setTimeout(()=>{
   if(old.length)await N.cancel({notifications:old});
   if(!n.on)return;
   const now=Date.now(),list=ntDue(now+1000,now+7*864e5).slice(0,60);
-  if(list.length){const result=await N.schedule({notifications:list.map(x=>({id:h(x.k),title:x.ti,body:x.b,schedule:{at:new Date(x.ft),allowWhileIdle:true}}))});
+  if(list.length){const ch=await ntChannel(N);const result=await N.schedule({notifications:list.map(x=>({id:h(x.k),title:x.ti,body:x.b,channelId:ch,autoCancel:true,schedule:{at:new Date(x.ft),allowWhileIdle:true}}))});
    if(result&&result.warning)console.warn('[OptiLife] notification schedule warning',result.warning);
   }
   console.info('[OptiLife] native notifications scheduled:',list.length);
@@ -1332,8 +1340,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='ntmaster'){if(!n.on){const p=await ntRequest();if(p!=='granted'){render();toast('ยังไม่ได้รับอนุญาต จึงยังเปิดการแจ้งเตือนไม่ได้');return}n.on=true;ntSkipNow();save();await ntSync();render();toast('เปิดการแจ้งเตือนแล้ว')}else{n.on=false;save();await ntSync();render();toast('ปิดการแจ้งเตือนแล้ว')}}
  else if(a==='ntt'){const o=n[b.dataset.k];o.on=!o.on;b.setAttribute('aria-checked',o.on);save()}
  else if(a==='ntctg'){const c=n.custom.find(x=>x.id===b.dataset.k);if(c){c.on=c.on===false;b.setAttribute('aria-checked',c.on);save()}}
- else if(a==='ntest'){const p=ntNative()?await ntRequest():ntPerm();if(p!=='granted'){toast('กรุณาอนุญาตการแจ้งเตือนก่อน');render();return}const r=await ntShow('ทดสอบการแจ้งเตือน','OptiLife แจ้งเตือนได้แล้ว','test');if(r==='scheduled')toast('ส่งคำสั่งแจ้งเตือนไปยัง Android แล้ว');else if(r==='sys')toast('ส่งการแจ้งเตือนไปยังระบบแล้ว')}
- else if(a==='ntest10'){const p=ntNative()?await ntRequest():ntPerm();if(p!=='granted'){toast('กรุณาอนุญาตการแจ้งเตือนก่อน');render();return}const r=await ntScheduleTest('ทดสอบการแจ้งเตือน','แจ้งเตือนหลัง 10 วินาที',10,'test10');if(r==='scheduled')toast('ตั้งแจ้งเตือนใน Android แล้ว อีก 10 วินาที');else if(r==='timer')toast('จะแจ้งเตือนในอีก 10 วินาที')}
+ else if(a==='ntest'){const p=ntNative()?await ntRequest():ntPerm();if(p!=='granted'){toast('กรุณาอนุญาตการแจ้งเตือนก่อน');render();return}const r=await ntShow('ทดสอบการแจ้งเตือน','OptiLife แจ้งเตือนได้แล้ว','test');if(r==='scheduled')toast('ส่งแจ้งเตือนแล้ว ดูที่แถบด้านบนของจอ');else if(r==='sys')toast('ส่งการแจ้งเตือนไปยังระบบแล้ว')}
+ else if(a==='ntest10'){const p=ntNative()?await ntRequest():ntPerm();if(p!=='granted'){toast('กรุณาอนุญาตการแจ้งเตือนก่อน');render();return}const r=await ntScheduleTest('ทดสอบการแจ้งเตือน','แจ้งเตือนหลัง 10 วินาที',10,'test10');if(r==='scheduled')toast(S.p.ntExact==='denied'?'ตั้งแล้ว แต่ยังไม่อนุญาต “นาฬิกาปลุกและการเตือนความจำ” Android อาจแจ้งช้ากว่า 10 วินาที':'ตั้งแจ้งเตือนแล้ว อีก 10 วินาที');else if(r==='timer')toast('จะแจ้งเตือนในอีก 10 วินาที')}
  else if(a==='ntcadd')ntCustomSheet();
  else if(a==='ntcedit')ntCustomSheet(b.dataset.id);
  else if(a==='ntcd'){const k=+b.dataset.k,d=ntCustomSheet.d,i=d.indexOf(k);i<0?d.push(k):d.splice(i,1);b.classList.toggle('on',i<0)}

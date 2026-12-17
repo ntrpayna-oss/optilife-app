@@ -23,6 +23,9 @@ m = MANIFEST.read_text(encoding="utf-8")
 additions = []
 if "android.permission.RECORD_AUDIO" not in m:
     additions.append('    <uses-permission android:name="android.permission.RECORD_AUDIO" />')
+if "android.permission.SCHEDULE_EXACT_ALARM" not in m:
+    # alarms at the exact minute (Android 12+ asks the user via "Alarms & reminders")
+    additions.append('    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />')
 if "android.hardware.microphone" not in m:
     additions.append('    <uses-feature android:name="android.hardware.microphone" android:required="false" />')
 if "android.speech.RecognitionService" not in m:

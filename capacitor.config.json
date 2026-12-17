@@ -1,5 +1,11 @@
 {
   "appId": "com.optilife.app",
   "appName": "OptiLife",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_optilife",
+      "iconColor": "#E11D48"
+    }
+  }
 }
