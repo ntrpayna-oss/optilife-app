@@ -1,0 +1,47 @@
+name: Deploy OptiLife Web (GitHub Pages)
+
+# เวอร์ชันเว็บสร้างจาก www/ ด้วย scripts/build_web.py แล้วนำไปไว้ที่ branch gh-pages
+# ไม่แตะ android/ หรือ workflow build-apk.yml (APK ยัง build จาก main เหมือนเดิม)
+on:
+  push:
+    branches: [web-version, main]
+    paths:
+      - 'www/**'
+      - 'web/**'
+      - 'scripts/build_web.py'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: optilife-web-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build web version
+        run: python3 scripts/build_web.py _site
+
+      - name: Sanity check
+        run: |
+          test -f _site/index.html
+          test -f _site/sw.js
+          test -f _site/manifest.webmanifest
+          test -f _site/icon-512.png
+          ! grep -q '"/assets/' _site/index.html
+
+      - name: Publish to gh-pages branch
+        run: |
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy OptiLife web from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
