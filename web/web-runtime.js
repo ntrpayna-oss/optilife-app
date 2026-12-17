@@ -113,7 +113,7 @@
   }
   if (fsOK) {
     var st = document.createElement('style');
-    st.textContent = '#olfs{flex:none}#olfs[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}@media(max-width:400px){.hm .h-top{gap:6px}.hm .h-top h1{font-size:25px}.hm .h-top .gb{width:38px;height:38px}.hm .h-top .gb .i{width:19px;height:19px}.hm .h-top .lt{padding-left:11px;padding-right:11px}}';
+    st.textContent = '#olfs{flex:none;margin-left:auto}.h-top #olfs+.gls.lt{margin-left:0}#olfs[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}@media(max-width:400px){.hm .h-top{gap:6px}.hm .h-top h1{font-size:25px}.hm .h-top .gb{width:38px;height:38px}.hm .h-top .gb .i{width:19px;height:19px}.hm .h-top .lt{padding-left:11px;padding-right:11px}}';
     document.head.appendChild(st);
     var mo = new MutationObserver(fsMount);
     var watch = function () { var app = document.getElementById('app') || document.body; mo.observe(app, { childList: true, subtree: true }); fsMount(); };
